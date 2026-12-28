@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cat Box Reminder — Household Members</title>
+<script>
+// Bookmarks, restored tabs and reloads always start on the status page. Only its
+// link carries ?from=status, which is stripped so the saved address never has it.
+if(new URLSearchParams(location.search).get('from')==='status')history.replaceState(null,'',location.pathname);else location.replace('/');
+</script>
 <style>
 body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.45;color:#222}input,button{font:inherit;padding:10px;margin:4px 0}input{width:100%;box-sizing:border-box}button{cursor:pointer}.card{border:1px solid #ddd;border-radius:10px;padding:16px;margin:16px 0}.muted{color:#666}.status{font-weight:600}.good{color:#176b2c}.pending{color:#8a5a00}.bad{color:#9b1c1c}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.invite-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}@media(max-width:520px){.row{grid-template-columns:1fr}}a{color:inherit}
 </style>

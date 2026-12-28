@@ -140,7 +140,7 @@ Firmware secrets are kept outside the committed sketch in `secrets.h`. That file
 
 ## Household member and consent flow
 
-The home page links to `/members.html`, which is protected by the household PIN.
+The home page links to `/members.html`, which is protected by the household PIN. Opening or reloading `/members.html` directly redirects to the home page, so the site always starts on the status page.
 
 1. Enter a household member's name and mobile number.
 2. The app creates a unique private opt-in URL and stores the member as **Pending opt-in**.
