@@ -48,13 +48,16 @@ h1{margin-top:0}.card{border:1px solid var(--border);border-radius:12px;padding:
 <div class="card link-card">
 <h2>Household members</h2>
 <p>Add members, send opt-in invitations, and check who has consented to SMS reminders.</p>
-<p><a href="/members.html">Manage household members & SMS opt-in →</a></p>
+<p><a id="members-link" href="/members.html">Manage household members & SMS opt-in →</a></p>
 </div>
 
 <h2>How reminders work</h2>
 <p>Reminder texts are sent only to opted-in household members during the allowed sending window. Reply <strong>DONE</strong>, <strong>CLEANED</strong>, <strong>YES</strong>, <strong>FINISHED</strong>, or <strong>COMPLETE</strong> to reset the timer. Reply <strong>STOP</strong> to opt out.</p>
 </main>
 <script>
+// The members page only opens with this marker. Set here, not in the HTML, because
+// Netlify's pretty URLs rewrite static links.
+document.getElementById('members-link').search='?from=status';
 const statusEl=document.getElementById('status');
 const statusSummaryEl=document.getElementById('status-summary');
 const messageEl=document.getElementById('message');
