@@ -1,5 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
 import { activeRecipients, addHours, db, json, PACIFIC_TZ, REMINDER_HOURS, twilioClient, twilioNumber } from "./_lib.mts";
+import { statsSmsSuffix } from "./_stats.mts";
 
 function formatPacific(date: Date): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -48,7 +49,7 @@ export default async (req: Request, _context: Context) => {
     if (recipients.length > 0) {
       const client = twilioClient();
       const from = twilioNumber();
-      const body = `Button Press cleaned the cat box. Due: ${formatPacific(nextDue)}.`;
+      const body = `Button Press cleaned the cat box. Due: ${formatPacific(nextDue)}.${await statsSmsSuffix()}`;
       const results = await Promise.allSettled(
         recipients.map((to) => client.messages.create({ from, to, body }))
       );
