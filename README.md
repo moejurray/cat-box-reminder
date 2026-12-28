@@ -20,6 +20,7 @@ The shared timer is reset whenever someone presses **Cat Box Cleaned Now** in th
 - Any valid cleaning confirmation from an active household member records the cleaning, stops escalation, clears the reminder schedule, and starts a fresh shared 48-hour timer.
 - Pressing **Cat Box Cleaned Now** sends each active opted-in household member a confirmation text showing the next true due time in Pacific time.
 - Texting a valid cleaning confirmation word also sends that same confirmation text to each active opted-in household member.
+- Confirmation texts end with each person's share of cleanings over the last 90 days, including the one just recorded. If the stats cannot be calculated, the confirmation is still sent without them.
 - Replying `STOP` deactivates that household member in the app. `HELP` remains available through Twilio's messaging flow.
 - The **Cat Box Cleaned Now** web button is protected by `HOUSEHOLD_PIN`.
 - Twilio webhook signatures are validated against the public inbound webhook URL.
@@ -48,6 +49,14 @@ The ESP32 and web app use:
 The response includes the stored state plus server-derived status fields, including `is_due` and `seconds_until_due`.
 
 The web UI shows **NOW DUE** after the true deadline instead of displaying a future reminder/escalation time as though it were the due date.
+
+## Cleaning stats
+
+`GET /api/stats` returns each person's cleaning count, percentage, and last cleaning for the rolling last 90 days and for all time, calculated from `cleaning_events`. The home page shows them under **Who's cleaning**.
+
+- Web and ESP32 button presses do not identify a person, so they are grouped as **Button**. Only SMS confirmations are credited by name.
+- Every recorded confirmation counts, including two people confirming the same cleaning.
+- Like `/api/status`, this endpoint is public. It exposes first names (full names only when two people share a first name), never phone numbers.
 
 ## Cleaning/reset endpoint
 

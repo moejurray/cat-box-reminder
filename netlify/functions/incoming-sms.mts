@@ -12,6 +12,7 @@ import {
   twilioClient,
   twilioNumber
 } from "./_lib.mts";
+import { statsSmsSuffix } from "./_stats.mts";
 
 const PUBLIC_WEBHOOK_URL = "https://cat-box-reminder.netlify.app/sms/incoming";
 
@@ -98,7 +99,7 @@ export default async (req: Request) => {
       const recipients = await activeRecipients();
       const client = twilioClient();
       const fromNumber = twilioNumber();
-      const message = `${member.name} cleaned the cat box. Due: ${formatPacific(nextDue)}.`;
+      const message = `${member.name} cleaned the cat box. Due: ${formatPacific(nextDue)}.${await statsSmsSuffix()}`;
 
       for (const to of recipients) {
         await client.messages.create({ from: fromNumber, to, body: message });
