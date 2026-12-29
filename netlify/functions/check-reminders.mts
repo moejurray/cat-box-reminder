@@ -49,7 +49,7 @@ function currentSlot(now: Date, due: Date): Slot | null {
 
   // One advance message: 9 PM on the calendar day before the 48-hour due date.
   if (offset === -1) {
-    possible.push({ at: pacificInstant(today, 21, 0), name: "Tomorrow morning" });
+    possible.push({ at: pacificInstant(today, 21, 0), name: "Advance reminder" });
   }
   // On the due date, and on each subsequent day until someone confirms cleaning.
   if (offset >= 0) {
@@ -104,8 +104,8 @@ export default async () => {
   try {
     const client = twilioClient();
     const from = twilioNumber();
-    const body = slot.name === "Tomorrow morning"
-      ? "Cat box reminder: cleaning is due tomorrow morning. Reply DONE after it has been cleaned."
+    const body = slot.name === "Advance reminder"
+      ? `Cat box reminder: cleaning is due tomorrow at ${due.toLocaleTimeString("en-US", { timeZone: PACIFIC_TZ, hour: "numeric", minute: "2-digit" })} Pacific. Reply DONE after it has been cleaned.`
       : "Cat box reminder: please clean the cat box. Reply DONE after it has been cleaned.";
     for (const to of people) {
       // A cleaning confirmation arriving during delivery cancels remaining sends.
