@@ -31,6 +31,11 @@ h1{margin-top:0}.card{border:1px solid var(--border);border-radius:12px;padding:
 <div id="status" class="muted"></div>
 </div>
 
+<section class="card" aria-labelledby="filter-heading">
+<h2 id="filter-heading">Water fountain filter</h2>
+<div class="status-row"><span class="status-label">Next filter change reminder</span><span id="filter-reminder"></span></div>
+</section>
+
 <div class="card">
 <h2>Who's cleaning</h2>
 <div id="stats" class="muted">Loading stats…</div>
@@ -70,6 +75,29 @@ function secondsRemaining(s){if(typeof s.seconds_until_due==='number')return s.s
 function hardwareStatus(s){const remaining=secondsRemaining(s);if(s.is_due||remaining!==null&&remaining<=0)return {key:'red',label:'Due now'};if(remaining!==null&&remaining<=5*60*60)return {key:'yellow',label:'Due soon'};return {key:'green',label:'Good'} }
 function setStatusLights(state,remaining){Object.values(lightEls).forEach(el=>el.classList.remove('active'));lightEls[state.key].classList.add('active');const dot=document.createElement('span');dot.className='status-dot';const text=document.createElement('span');text.className='status-summary-text';let detail=state.label;if(remaining!==null&&remaining>0){const hours=Math.floor(remaining/3600);const minutes=Math.floor((remaining%3600)/60);detail+=` — ${hours}h ${minutes}m remaining`}statusSummaryEl.className=`status-summary ${state.key==='red'?'due':''}`;statusSummaryEl.innerHTML='';statusSummaryEl.append(dot,text);dot.style.background=state.key==='green'?'#16c85b':state.key==='yellow'?'#f5bd00':'#ff3b30';text.textContent=detail}
 async function loadStatus(){const r=await fetch('/api/status',{cache:'no-store'});const s=await r.json();const remaining=secondsRemaining(s);const hw=hardwareStatus(s);setStatusLights(hw,remaining);statusEl.className='status-grid';statusEl.innerHTML=`<div class="status-row"><span class="status-label">Last cleaned</span><span>${fmt(s.last_cleaned_at)}</span></div><div class="status-row"><span class="status-label">Next due</span><span>${dueDisplay(s)}</span></div><div class="status-row"><span class="status-label">Waiting for reply</span><span>${s.waiting_for_reply?'Yes':'No'}</span></div>`}
+function showFilterReminder(now = new Date()) {
+  const pacific = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23'
+  });
+  const {year, month, day, hour} = Object.fromEntries(
+    pacific.formatToParts(now).map(({type, value}) => [type, Number(value)])
+  );
+
+  // Use UTC as a calendar here so the browser's local time zone cannot shift the date.
+  const reminder = new Date(Date.UTC(year, month, 0));
+  reminder.setUTCDate(reminder.getUTCDate() - (reminder.getUTCDay() + 1) % 7);
+  const reminderDay = reminder.getUTCDate();
+  if (day > reminderDay || (day === reminderDay && hour >= 11)) {
+    reminder.setUTCMonth(month + 1, 0);
+    reminder.setUTCDate(reminder.getUTCDate() - (reminder.getUTCDay() + 1) % 7);
+  }
+
+  const date = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'
+  }).format(reminder);
+  document.getElementById('filter-reminder').textContent = date + ' at 11:00 a.m. Pacific';
+}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function shortDate(v){return v?new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(v)):''}
 function cleanings(n){return `${n} cleaning${n===1?'':'s'}`}
@@ -77,6 +105,7 @@ async function loadStats(){const el=document.getElementById('stats');try{const r
 button.addEventListener('click',async()=>{button.disabled=true;messageEl.textContent='';messageEl.className='';const r=await fetch('/api/cleaned-now',{method:'POST',headers:{'x-household-pin':pinEl.value}});const data=await r.json().catch(()=>({}));if(!r.ok){messageEl.className='error';messageEl.textContent=data.error||'Could not reset timer.'}else{messageEl.className='success';messageEl.textContent=`Timer reset. Cat box due ${fmt(data.nextDueAt)}.`;await Promise.all([loadStatus(),loadStats()])}button.disabled=false});
 loadStatus().catch(()=>{statusSummaryEl.className='error';statusSummaryEl.textContent='Status unavailable.';statusEl.textContent=''});
 loadStats();
+showFilterReminder();
 </script>
 </body>
 </html>
