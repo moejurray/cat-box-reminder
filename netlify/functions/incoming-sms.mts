@@ -101,10 +101,12 @@ export default async (req: Request) => {
       const fromNumber = twilioNumber();
       const message = `${member.name} cleaned the cat box. Due: ${formatPacific(nextDue)}.${await statsSmsSuffix()}`;
 
-      for (const to of recipients) {
-        await client.messages.create({ from: fromNumber, to, body: message });
-      }
-      console.log("incoming-sms: confirmation broadcast sent", { recipients: recipients.length });
+      const results = await Promise.allSettled(
+        recipients.map((to) => client.messages.create({ from: fromNumber, to, body: message }))
+      );
+      const failed = results.filter((result) => result.status === "rejected").length;
+      if (failed > 0) console.error("incoming-sms: confirmation SMS failed for one or more recipients", { failed });
+      console.log("incoming-sms: confirmation broadcast sent", { recipients: recipients.length - failed });
     } catch (sendError) {
       console.error("incoming-sms: confirmation broadcast failed", sendError);
     }
