@@ -7,15 +7,14 @@ The shared timer is reset whenever someone presses **Cat Box Cleaned Now** in th
 ## Current behavior
 
 - Cleaning starts a shared **48-hour due timer**.
-- The 36-hour advance nudge has been removed entirely.
 - The cat box becomes actually **due at 48 hours** after cleaning; due status remains independent of SMS scheduling.
 - A scheduled Netlify Function checks reminder state every 15 minutes but sends SMS only in the fixed Pacific time slots.
 - Reminder SMS messages go only to active, opted-in household members.
-- At **9:00 PM the calendar night before the due date**, a single advance reminder goes out.
-- On the due date, reminders occur at **7:45 AM, 8:15 AM, and 9:00 AM**.
-- If cleaning has not been confirmed, additional reminders go out at **6:00 PM, 7:00 PM, and 8:00 PM**.
-- If still unfinished on subsequent days, the same morning/evening slots repeat; the 9:00 PM advance reminder does not repeat.
-- Fixed slots are at least 30 minutes apart, with no more than two scheduled reminders in any rolling hour. Missed slots are not sent late.
+- One advance reminder goes out before each deadline, timed by when cleaning is due (Pacific):
+  - Due **before noon**: **9:00 PM the night before**.
+  - Due **at noon or later**: **7:45 AM the same day**.
+- "Please clean" reminders go out only once the deadline has passed, at the next of these slots: **7:45 AM, 8:15 AM, 9:00 AM, 6:00 PM, 7:00 PM, and 8:00 PM**. They repeat daily until cleaning is confirmed.
+- Fixed slots are at least 30 minutes apart, with no more than two scheduled reminders in any rolling hour. Each slot is sent once, and missed slots are not sent late.
 - All reminder times are America/Los_Angeles wall-clock time, including daylight saving changes.
 - Any valid cleaning confirmation from an active household member records the cleaning, stops escalation, clears the reminder schedule, and starts a fresh shared 48-hour timer.
 - Pressing **Cat Box Cleaned Now** sends each active opted-in household member a confirmation text showing the next true due time in Pacific time.
@@ -24,19 +23,19 @@ The shared timer is reset whenever someone presses **Cat Box Cleaned Now** in th
 - Replying `STOP` deactivates that household member in the app. `HELP` remains available through Twilio's messaging flow.
 - The **Cat Box Cleaned Now** web button is protected by `HOUSEHOLD_PIN`.
 - Twilio webhook signatures are validated against the public inbound webhook URL.
-- Failed scheduled sends are logged, but do not create off-schedule retry bursts. The next eligible attempt is at a future fixed reminder slot.
+- If a text to one person fails, the others are still sent. Failed scheduled sends are logged, but do not create off-schedule retry bursts. The next eligible attempt is at a future fixed reminder slot.
 
 ## Due time vs. reminder time
 
 The system deliberately keeps the true cleaning deadline separate from reminder scheduling.
 
 - `next_due_at` = the actual **48-hour deadline** after the last cleaning.
-- `next_reminder_at` = the next time the reminder system should attempt an SMS escalation.
+- `next_reminder_at` = unused by the fixed schedule; cleared on every cleaning.
 - `last_cleaned_at` = the most recent confirmed cleaning time.
 - `last_reminder_at` = the most recent reminder-send time.
-- `waiting_for_reply` = reminder workflow state.
+- `waiting_for_reply` = set while a reminder is being sent. It does not block later reminders, so an interrupted send recovers at the next slot.
 
-The advance nudge has been removed. The night-before 9:00 PM SMS is tied to the local calendar date of the due deadline, not to an elapsed-hour threshold. The physical device and app continue to use the unchanged true 48-hour due timestamp.
+The advance reminder is chosen from the Pacific date and time of the due deadline, not from an elapsed-hour threshold. The physical device and app continue to use the unchanged true 48-hour due timestamp.
 
 Database migrations `004_separate_due_and_reminder` and `005_restore_true_due_time` originally introduced separation between the due deadline and reminder scheduling.
 
@@ -171,7 +170,6 @@ The following words reset the shared timer when sent by an active opted-in house
 - ESP32 red, yellow, and green LED states were individually tested.
 - ESP32 physical pushbutton successfully resets the live shared timer through `/api/cleaned-now`.
 - ESP32 firmware is committed under `firmware/cat_box_reminder/` with secrets excluded from Git.
-- Reminder scheduling v1.1.0: night-before 9:00 PM; due-day 7:45 AM, 8:15 AM, 9:00 AM, then 6:00 PM, 7:00 PM, 8:00 PM while unfinished. The true deadline remains 48 hours.
 - Current ESP32 LED timing is **green until 5 hours remain, yellow for the final 5 hours, and red when due/overdue**.
 
 ## Required environment variables
@@ -204,4 +202,4 @@ Netlify Database is provisioned automatically and applies migrations in `netlify
 
 ## Current next step
 
-Verify the fixed-time reminder delivery and confirmation cancellation in production; ESP32 timing remains based on the unchanged 48-hour due timestamp.
+Verify the v1.2.0 reminder timing and confirmation cancellation in production; ESP32 timing remains based on the unchanged 48-hour due timestamp.
